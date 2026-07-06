@@ -56,6 +56,11 @@
       var num2 = pass1[j + 1];
       result = op2 === "+" ? result + num2 : result - num2;
     }
+    // Overflow / any non-finite result (e.g. Infinity, NaN) routes through the
+    // same error path as divide-by-zero instead of leaking a raw JS value.
+    if (!isFinite(result)) {
+      throw new Error("NON_FINITE");
+    }
     return result;
   }
 
