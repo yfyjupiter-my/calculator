@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator Playground — Theme &amp; Styling Playground</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@500;700&display=swap');
+
+  /* ============ RESET / BASE ============ */
+  *,*::before,*::after{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    font-family:'Plus Jakarta Sans', -apple-system, system-ui, "Segoe UI", sans-serif;
+    background:var(--page-bg);
+    color:var(--color-foreground);
+    padding:32px 16px 64px;
+    transition:background .3s ease, color .3s ease;
+  }
+  button{ font-family:inherit; }
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+
+  /* ============ PLAYGROUND SHELL ============ */
+  .playground-header{
+    width:100%;
+    max-width:960px;
+    text-align:center;
+    margin-bottom:24px;
+  }
+  .playground-header h1{
+    font-size:22px;
+    margin:0 0 4px;
+  }
+  .playground-header p{
+    margin:0;
+    font-size:13px;
+    color:var(--color-muted-text, var(--color-foreground));
+    opacity:.7;
+  }
+
+  .theme-switcher{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin:20px 0 36px;
+  }
+  .theme-btn{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    min-height:44px;
+    border-radius:999px;
+    border:1.5px solid rgba(127,127,127,.35);
+    background:rgba(127,127,127,.08);
+    color:inherit;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+    transition:transform .15s ease, background .2s ease, border-color .2s ease;
+  }
+  .theme-btn:hover{ transform:translateY(-1px); }
+  .theme-btn:focus-visible{ outline:3px solid #2563EB; outline-offset:2px; }
+  .theme-btn .swatch{
+    width:14px; height:14px; border-radius:50%;
+    box-shadow:0 0 0 1.5px rgba(127,127,127,.5) inset;
+  }
+  .theme-btn[aria-pressed="true"]{
+    border-color:currentColor;
+    background:rgba(127,127,127,.18);
+  }
+
+  .stage{
+    width:100%;
+    max-width:400px;
+    display:flex;
+    justify-content:center;
+  }
+
+  /* ============ CALCULATOR STRUCTURE (theme-agnostic) ============ */
+  .calc{
+    width:100%;
+    max-width:360px;
+    padding:20px;
+    border-radius:var(--radius-card, 24px);
+    background:var(--card-bg);
+    border:var(--card-border, none);
+    box-shadow:var(--card-shadow, none);
+    backdrop-filter:var(--card-blur, none);
+    -webkit-backdrop-filter:var(--card-blur, none);
+    transition:background .3s ease, box-shadow .3s ease, border-color .3s ease;
+  }
+  .display{
+    border-radius:var(--radius-display, 16px);
+    padding:20px 16px 16px;
+    margin-bottom:16px;
+    background:var(--display-bg);
+    border:var(--display-border, none);
+    box-shadow:var(--display-shadow, none);
+    text-align:right;
+  }
+  .display-history{
+    min-height:16px;
+    font-size:13px;
+    color:var(--display-history-color);
+    opacity:.75;
+    font-variant-numeric:tabular-nums;
+    word-break:break-all;
+  }
+  .display-current{
+    font-size:36px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    color:var(--display-current-color);
+    line-height:1.2;
+    overflow-wrap:anywhere;
+  }
+  .display-current.is-error{ color:var(--color-destructive, #DC2626); }
+
+  .btn-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:var(--grid-gap, 10px);
+  }
+  .btn{
+    height:64px;
+    min-height:44px;
+    border-radius:var(--radius-btn, 16px);
+    border:var(--btn-border, none);
+    background:var(--btn-bg);
+    color:var(--btn-color);
+    box-shadow:var(--btn-shadow, none);
+    font-size:18px;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn:focus-visible{ outline:3px solid #2563EB; outline-offset:2px; }
+  .btn.zero{ grid-column:span 2; justify-content:flex-start; padding-left:28px; }
+  .btn.func{ background:var(--btn-func-bg, var(--btn-bg)); color:var(--btn-func-color, var(--btn-color)); font-size:15px; }
+  .btn.op{ background:var(--btn-op-bg); color:var(--btn-op-color); }
+  .btn.op.is-active{ background:var(--btn-op-active-bg, var(--btn-op-bg)); }
+  .btn.eq{ background:var(--btn-eq-bg); color:var(--btn-eq-color); box-shadow:var(--btn-eq-shadow, var(--btn-shadow)); }
+
+  .playground-footer{
+    max-width:400px;
+    margin-top:28px;
+    font-size:12px;
+    text-align:center;
+    opacity:.6;
+  }
+
+  /* ==================================================================
+     THEME 1 — GLASSMORPHISM
+     Dark frosted-glass card, operation-orange accents, blue CTA.
+     ================================================================== */
+  [data-theme="glass"]{
+    --page-bg: radial-gradient(circle at 20% 20%, #3a2416 0%, #1C1917 55%, #120f0d 100%);
+    --color-foreground: #FFFFFF;
+    --color-muted-text: #FFFFFF;
+    --color-destructive: #FCA5A5;
+
+    --card-bg: rgba(255,255,255,0.06);
+    --card-border: 1px solid rgba(255,255,255,0.14);
+    --card-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    --card-blur: blur(18px);
+    --radius-card: 28px;
+
+    --display-bg: rgba(0,0,0,0.28);
+    --display-border: 1px solid rgba(255,255,255,0.08);
+    --display-history-color: #F97316;
+    --display-current-color: #FFFFFF;
+    --radius-display: 18px;
+
+    --grid-gap: 10px;
+    --radius-btn: 16px;
+
+    --btn-bg: rgba(255,255,255,0.08);
+    --btn-color: #FFFFFF;
+    --btn-border: 1px solid rgba(255,255,255,0.12);
+    --btn-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 16px rgba(0,0,0,.25);
+
+    --btn-func-bg: rgba(249,115,22,0.14);
+    --btn-func-color: #FDBA74;
+
+    --btn-op-bg: rgba(234,88,12,0.9);
+    --btn-op-color: #FFFFFF;
+    --btn-op-active-bg: #2563EB;
+
+    --btn-eq-bg: linear-gradient(135deg, #2563EB, #1d4ed8);
+    --btn-eq-color: #FFFFFF;
+    --btn-eq-shadow: 0 10px 24px rgba(37,99,235,.45);
+  }
+  [data-theme="glass"] .calc{ font-family:'Plus Jakarta Sans', sans-serif; }
+
+  /* ==================================================================
+     THEME 2 — NEUMORPHISM (SOFT UI)
+     Light monochrome, embossed/debossed elements, orange primary.
+     ================================================================== */
+  [data-theme="soft"]{
+    --page-bg: #E7E4DF;
+    --color-foreground: #3A3733;
+    --color-muted-text: #6B6560;
+    --color-destructive: #DC2626;
+
+    --card-bg: #E7E4DF;
+    --card-shadow: -10px -10px 24px rgba(255,255,255,.85), 10px 10px 24px rgba(163,157,148,.45);
+    --radius-card: 28px;
+
+    --display-bg: #E7E4DF;
+    --display-shadow: inset -6px -6px 14px rgba(255,255,255,.8), inset 6px 6px 14px rgba(163,157,148,.5);
+    --display-history-color: #EA580C;
+    --display-current-color: #3A3733;
+    --radius-display: 18px;
+
+    --grid-gap: 14px;
+    --radius-btn: 16px;
+
+    --btn-bg: #E7E4DF;
+    --btn-color: #3A3733;
+    --btn-shadow: -6px -6px 12px rgba(255,255,255,.85), 6px 6px 12px rgba(163,157,148,.45);
+
+    --btn-func-bg: #E7E4DF;
+    --btn-func-color: #A3521E;
+
+    --btn-op-bg: #E7E4DF;
+    --btn-op-color: #EA580C;
+    --btn-op-active-bg: #EA580C;
+
+    --btn-eq-bg: #EA580C;
+    --btn-eq-color: #FFFFFF;
+    --btn-eq-shadow: -6px -6px 12px rgba(255,255,255,.6), 6px 6px 16px rgba(163,90,20,.55);
+  }
+  [data-theme="soft"] .btn.op.is-active{ color:#FFFFFF; }
+
+  /* ==================================================================
+     THEME 3 — NEO-BRUTALISM
+     Hard edges, thick borders, offset shadows, acid press-state.
+     ================================================================== */
+  [data-theme="brutal"]{
+    --page-bg: #FFF1F2;
+    --color-foreground: #881337;
+    --color-muted-text: #881337;
+    --color-destructive: #DC2626;
+
+    --card-bg: #FFFFFF;
+    --card-border: 3px solid #881337;
+    --card-shadow: 8px 8px 0 #881337;
+    --radius-card: 4px;
+
+    --display-bg: #FFF1F2;
+    --display-border: 3px solid #881337;
+    --display-history-color: #E11D48;
+    --display-current-color: #881337;
+    --radius-display: 0px;
+
+    --grid-gap: 8px;
+    --radius-btn: 0px;
+
+    --btn-bg: #FFFFFF;
+    --btn-color: #881337;
+    --btn-border: 3px solid #881337;
+    --btn-shadow: 4px 4px 0 #881337;
+
+    --btn-func-bg: #FECDD3;
+    --btn-func-color: #881337;
+
+    --btn-op-bg: #2563EB;
+    --btn-op-color: #FFFFFF;
+    --btn-op-active-bg: #DFE104;
+
+    --btn-eq-bg: #E11D48;
+    --btn-eq-color: #FFFFFF;
+    --btn-eq-shadow: 4px 4px 0 #881337;
+  }
+  [data-theme="brutal"] body,
+  [data-theme="brutal"] .calc{ font-family:'Space Grotesk', sans-serif; }
+  [data-theme="brutal"] .btn{ text-transform:uppercase; letter-spacing:.02em; }
+  [data-theme="brutal"] .btn:active{
+    transform:translate(4px,4px);
+    box-shadow:0 0 0 #881337;
+  }
+  [data-theme="brutal"] .btn.op.is-active{ color:#000000; }
+  [data-theme="brutal"] .playground-header h1{ text-transform:uppercase; font-family:'Space Grotesk', sans-serif; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body data-theme="glass">
+
+<div class="playground-header">
+  <h1>Calculator Playground</h1>
+  <p>3 themes generated from wireframe.html — Glassmorphism · Neumorphism · Neo-Brutalism</p>
+</div>
+
+<div class="theme-switcher" role="group" aria-label="Choose a theme">
+  <button class="theme-btn" type="button" data-theme-choice="glass" aria-pressed="true">
+    <span class="swatch" style="background:linear-gradient(135deg,#1C1917,#EA580C)"></span>
+    Glassmorphism
+  </button>
+  <button class="theme-btn" type="button" data-theme-choice="soft" aria-pressed="false">
+    <span class="swatch" style="background:#E7E4DF"></span>
+    Neumorphism
+  </button>
+  <button class="theme-btn" type="button" data-theme-choice="brutal" aria-pressed="false">
+    <span class="swatch" style="background:#E11D48"></span>
+    Neo-Brutalism
+  </button>
+</div>
+
+<div class="stage">
+  <div class="calc">
+    <div class="display">
+      <div class="display-history" id="history" aria-live="off">&nbsp;</div>
+      <div class="display-current" id="current" aria-live="polite">0</div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn func" data-action="clear">AC</button>
+      <button class="btn func" data-action="backspace" aria-label="Backspace">⌫</button>
+      <button class="btn func" data-action="percent">%</button>
+      <button class="btn op" data-op="÷">÷</button>
+
+      <button class="btn" data-digit="7">7</button>
+      <button class="btn" data-digit="8">8</button>
+      <button class="btn" data-digit="9">9</button>
+      <button class="btn op" data-op="×">×</button>
+
+      <button class="btn" data-digit="4">4</button>
+      <button class="btn" data-digit="5">5</button>
+      <button class="btn" data-digit="6">6</button>
+      <button class="btn op" data-op="−">−</button>
+
+      <button class="btn" data-digit="1">1</button>
+      <button class="btn" data-digit="2">2</button>
+      <button class="btn" data-digit="3">3</button>
+      <button class="btn op" data-op="+">+</button>
+
+      <button class="btn zero" data-digit="0">0</button>
+      <button class="btn" data-action="decimal">.</button>
+      <button class="btn eq" data-action="equals">=</button>
+    </div>
+  </div>
+</div>
+
+<div class="playground-footer">
+  Keyboard: 0–9 digits · + − * / operators · Enter = · Backspace ⌫ · Escape AC
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---- theme switching ---- */
+  var body = document.body;
+  var switchButtons = document.querySelectorAll('[data-theme-choice]');
+  function setTheme(name){
+    body.setAttribute('data-theme', name);
+    switchButtons.forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.themeChoice === name));
+    });
+    try{ localStorage.setItem('calc-theme', name); }catch(e){}
+  }
+  switchButtons.forEach(function(b){
+    b.addEventListener('click', function(){ setTheme(b.dataset.themeChoice); });
+  });
+  try{
+    var saved = localStorage.getItem('calc-theme');
+    if(saved) setTheme(saved);
+  }catch(e){}
+
+  /* ---- calculator engine ---- */
+  var historyEl = document.getElementById('history');
+  var currentEl = document.getElementById('current');
+  var opButtons = document.querySelectorAll('.btn.op');
+
+  var state = { tokens: [], current: '0', overwrite: false, error: false };
+
+  function formatNumber(numStr){
+    if(numStr === 'Error') return numStr;
+    var parts = numStr.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts.join('.');
+  }
+
+  function pendingOperator(){
+    return (state.tokens.length > 0 && state.tokens.length % 2 === 0)
+      ? state.tokens[state.tokens.length - 1]
+      : null;
+  }
+
+  function render(){
+    currentEl.textContent = formatNumber(state.current);
+    currentEl.classList.toggle('is-error', state.error);
+    historyEl.textContent = state.tokens.length
+      ? state.tokens.map(function(t){ return typeof t === 'number' ? formatNumber(String(t)) : t; }).join(' ')
+      : ' ';
+    var activeOp = pendingOperator();
+    opButtons.forEach(function(b){
+      b.classList.toggle('is-active', b.dataset.op === activeOp);
+    });
+  }
+
+  function inputDigit(d){
+    if(state.error){ resetAll(); }
+    if(state.overwrite){ state.current = d; state.overwrite = false; }
+    else{ state.current = state.current === '0' ? d : state.current + d; }
+  }
+
+  function inputDecimal(){
+    if(state.error){ resetAll(); }
+    if(state.overwrite){ state.current = '0.'; state.overwrite = false; return; }
+    if(state.current.indexOf('.') === -1) state.current += '.';
+  }
+
+  function backspace(){
+    if(state.error){ resetAll(); return; }
+    if(state.overwrite) return;
+    state.current = state.current.length > 1 ? state.current.slice(0, -1) : '0';
+  }
+
+  function resetAll(){
+    state = { tokens: [], current: '0', overwrite: false, error: false };
+  }
+
+  function percent(){
+    if(state.error){ resetAll(); return; }
+    state.current = String(parseFloat(state.current) / 100);
+  }
+
+  function compute(a, b, op){
+    switch(op){
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? null : a / b;
+      default: return b;
+    }
+  }
+
+  // Two-pass reduce over a flat [num, op, num, op, num, ...] token list: collapse
+  // all ×/÷ left-to-right first, then collapse the remaining +/− left-to-right.
+  // That gives standard algebraic precedence without needing a full parser.
+  function evaluate(tokens){
+    var pass1 = [tokens[0]];
+    for(var i = 1; i < tokens.length; i += 2){
+      var op = tokens[i], num = tokens[i + 1];
+      if(op === '×' || op === '÷'){
+        var prev = pass1.pop();
+        var val = compute(prev, num, op);
+        if(val === null || !isFinite(val)) return null;
+        pass1.push(val);
+      } else {
+        pass1.push(op, num);
+      }
+    }
+    var result = pass1[0];
+    for(var j = 1; j < pass1.length; j += 2){
+      result = compute(result, pass1[j + 1], pass1[j]);
+      if(!isFinite(result)) return null;
+    }
+    return result;
+  }
+
+  function chooseOperator(op){
+    if(state.error){ resetAll(); }
+    if(state.overwrite && state.tokens.length){
+      // Operator pressed again before entering the next operand: swap it in
+      // place instead of pushing a redundant token.
+      state.tokens[state.tokens.length - 1] = op;
+      return;
+    }
+    state.tokens.push(parseFloat(state.current));
+    state.tokens.push(op);
+    state.overwrite = true;
+  }
+
+  function equals(){
+    if(state.error){ resetAll(); return; }
+    if(state.tokens.length === 0) return;
+    var full = state.tokens.concat([parseFloat(state.current)]);
+    var result = evaluate(full);
+    if(result === null || !isFinite(result)){
+      state.current = 'Error';
+      state.tokens = [];
+      state.overwrite = true;
+      state.error = true;
+    } else {
+      state.current = String(Math.round(result * 1e10) / 1e10);
+      state.tokens = [];
+      state.overwrite = true;
+    }
+  }
+
+  document.querySelectorAll('[data-digit]').forEach(function(b){
+    b.addEventListener('click', function(){ inputDigit(b.dataset.digit); render(); });
+  });
+  document.querySelectorAll('[data-op]').forEach(function(b){
+    b.addEventListener('click', function(){ chooseOperator(b.dataset.op); render(); });
+  });
+  document.querySelector('[data-action="clear"]').addEventListener('click', function(){ resetAll(); render(); });
+  document.querySelector('[data-action="backspace"]').addEventListener('click', function(){ backspace(); render(); });
+  document.querySelector('[data-action="percent"]').addEventListener('click', function(){ percent(); render(); });
+  document.querySelector('[data-action="decimal"]').addEventListener('click', function(){ inputDecimal(); render(); });
+  document.querySelector('[data-action="equals"]').addEventListener('click', function(){ equals(); render(); });
+
+  var opMap = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  window.addEventListener('keydown', function(e){
+    if(e.key >= '0' && e.key <= '9'){ inputDigit(e.key); render(); }
+    else if(opMap[e.key]){ chooseOperator(opMap[e.key]); render(); }
+    else if(e.key === '.'){ inputDecimal(); render(); }
+    else if(e.key === 'Enter' || e.key === '='){ e.preventDefault(); equals(); render(); }
+    else if(e.key === 'Backspace'){ backspace(); render(); }
+    else if(e.key === 'Escape'){ resetAll(); render(); }
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>

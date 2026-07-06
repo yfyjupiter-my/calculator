@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="page">
+
+  <div class="title-block">
+    <h1>Calculator Playground</h1>
+    <p>A simple, dependable calculator for everyday math</p>
+  </div>
+
+  <div class="calc">
+    <div class="display">
+      <div class="display-history" id="display-history"></div>
+      <div class="display-current" id="display-current">0</div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn func" type="button" data-action="clear">AC</button>
+      <button class="btn func" type="button" data-action="backspace">⌫</button>
+      <button class="btn" type="button" aria-hidden="true" tabindex="-1"></button>
+      <button class="btn op" type="button" data-op="÷">÷</button>
+
+      <button class="btn" type="button" data-digit="7">7</button>
+      <button class="btn" type="button" data-digit="8">8</button>
+      <button class="btn" type="button" data-digit="9">9</button>
+      <button class="btn op" type="button" data-op="×">×</button>
+
+      <button class="btn" type="button" data-digit="4">4</button>
+      <button class="btn" type="button" data-digit="5">5</button>
+      <button class="btn" type="button" data-digit="6">6</button>
+      <button class="btn op" type="button" data-op="−">−</button>
+
+      <button class="btn" type="button" data-digit="1">1</button>
+      <button class="btn" type="button" data-digit="2">2</button>
+      <button class="btn" type="button" data-digit="3">3</button>
+      <button class="btn op" type="button" data-op="+">+</button>
+
+      <button class="btn zero" type="button" data-digit="0">0</button>
+      <button class="btn" type="button" data-action="decimal">.</button>
+      <button class="btn eq" type="button" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <kbd>0–9</kbd> digits · <kbd>+ − * /</kbd> operators · <kbd>Enter</kbd> = · <kbd>⌫</kbd> undo · <kbd>Esc</kbd> clear
+  </div>
+
+</div>
+
+<script src="calculator.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

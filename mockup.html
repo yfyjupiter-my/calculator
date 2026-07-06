@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator Playground — Soft UI Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --page-bg:#E7E4DF;
+    --color-foreground:#3A3733;
+    --color-muted-text:#6B6560;
+    --color-destructive:#DC2626;
+
+    --card-bg:#E7E4DF;
+    --radius-card:28px;
+
+    --display-bg:#E7E4DF;
+    --radius-display:18px;
+    --display-history-color:#EA580C;
+    --display-current-color:#3A3733;
+
+    --grid-gap:14px;
+    --radius-btn:16px;
+    --btn-bg:#E7E4DF;
+    --btn-color:#3A3733;
+    --btn-func-color:#A3521E;
+    --btn-op-color:#EA580C;
+    --btn-op-active-bg:#EA580C;
+    --btn-eq-bg:#EA580C;
+    --btn-eq-color:#FFFFFF;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Plus Jakarta Sans', -apple-system, system-ui, "Segoe UI", sans-serif;
+    background:var(--page-bg);
+    color:var(--color-foreground);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:48px 20px;
+  }
+
+  .page{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .title-block{
+    text-align:center;
+    margin-bottom:32px;
+  }
+  .title-block h1{
+    font-size:26px;
+    font-weight:700;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .title-block p{
+    font-size:14px;
+    color:var(--color-muted-text);
+    margin:0;
+  }
+
+  /* ---- calculator card ---- */
+  .calc{
+    width:100%;
+    max-width:360px;
+    background:var(--card-bg);
+    border-radius:var(--radius-card);
+    padding:20px;
+    box-shadow:
+      -10px -10px 24px rgba(255,255,255,.85),
+       10px  10px 24px rgba(163,157,148,.45);
+  }
+
+  .display{
+    background:var(--display-bg);
+    border-radius:var(--radius-display);
+    padding:20px 18px 16px;
+    margin-bottom:20px;
+    box-shadow:
+      inset -6px -6px 14px rgba(255,255,255,.8),
+      inset  6px  6px 14px rgba(163,157,148,.5);
+  }
+  .display-history{
+    height:15px;
+    text-align:right;
+    font-size:13px;
+    font-weight:500;
+    opacity:.75;
+    color:var(--display-history-color);
+    margin-bottom:6px;
+    font-variant-numeric: tabular-nums;
+    overflow:hidden;
+    white-space:nowrap;
+  }
+  .display-current{
+    text-align:right;
+    font-size:36px;
+    font-weight:700;
+    color:var(--display-current-color);
+    font-variant-numeric: tabular-nums;
+    line-height:1.1;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .display-current.error{
+    color:var(--color-destructive);
+    font-size:28px;
+  }
+
+  .btn-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:var(--grid-gap);
+  }
+
+  .btn{
+    height:64px;
+    border:none;
+    border-radius:var(--radius-btn);
+    background:var(--btn-bg);
+    color:var(--btn-color);
+    font-family:inherit;
+    font-size:20px;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:
+      -6px -6px 12px rgba(255,255,255,.85),
+       6px  6px 12px rgba(163,157,148,.45);
+    transition:transform .15s ease, box-shadow .15s ease;
+    user-select:none;
+  }
+  .btn:active{
+    transform:scale(.96);
+  }
+
+  .btn.func{ color:var(--btn-func-color); font-size:16px; }
+
+  .btn.op{ color:var(--btn-op-color); font-size:22px; }
+  .btn.op.is-active{
+    background:var(--btn-op-active-bg);
+    color:#FFFFFF;
+  }
+
+  .btn.eq{
+    background:var(--btn-eq-bg);
+    color:var(--btn-eq-color);
+    box-shadow:
+      -6px -6px 12px rgba(255,255,255,.6),
+       6px  6px 16px rgba(163,90,20,.55);
+  }
+
+  .btn.zero{
+    grid-column: span 2;
+    justify-content:flex-start;
+    padding-left:28px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .btn{ transition:none; }
+  }
+
+  .footer-note{
+    margin-top:28px;
+    font-size:12px;
+    color:var(--color-muted-text);
+    text-align:center;
+  }
+  .footer-note kbd{
+    background:rgba(163,157,148,.18);
+    border-radius:4px;
+    padding:1px 5px;
+    font-family:inherit;
+    font-size:11px;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="title-block">
+    <h1>Calculator Playground</h1>
+    <p>A simple, dependable calculator for everyday math</p>
+  </div>
+
+  <div class="calc">
+    <div class="display">
+      <div class="display-history">12 +</div>
+      <div class="display-current">0</div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn func" type="button">AC</button>
+      <button class="btn func" type="button">⌫</button>
+      <button class="btn" type="button" aria-hidden="true" tabindex="-1"></button>
+      <button class="btn op" type="button">÷</button>
+
+      <button class="btn" type="button">7</button>
+      <button class="btn" type="button">8</button>
+      <button class="btn" type="button">9</button>
+      <button class="btn op" type="button">×</button>
+
+      <button class="btn" type="button">4</button>
+      <button class="btn" type="button">5</button>
+      <button class="btn" type="button">6</button>
+      <button class="btn op" type="button">−</button>
+
+      <button class="btn" type="button">1</button>
+      <button class="btn" type="button">2</button>
+      <button class="btn" type="button">3</button>
+      <button class="btn op is-active" type="button">+</button>
+
+      <button class="btn zero" type="button">0</button>
+      <button class="btn" type="button">.</button>
+      <button class="btn eq" type="button">=</button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <kbd>0–9</kbd> digits · <kbd>+ − * /</kbd> operators · <kbd>Enter</kbd> = · <kbd>⌫</kbd> undo · <kbd>Esc</kbd> clear
+  </div>
+
+</div>
+
+</body>
+</html>
